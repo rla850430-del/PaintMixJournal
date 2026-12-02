@@ -10,6 +10,8 @@
 
 ## 설치
 
+[PaintMixJournal v1.5 APK 다운로드](https://github.com/rla850430-del/PaintMixJournal/raw/refs/heads/main/PaintMixJournal.apk)
+
 PaintMixJournal.apk는 v1.5 설치 파일입니다. 기존 앱은 삭제하지 않고 업데이트하세요.
 
 ## Windows 빌드
@@ -20,4 +22,3 @@ Android SDK Platform 34, Build-Tools 36.0.0, JDK를 설치한 후 PowerShell에�
 
 SDK/JDK가 다른 위치에 있으면 -Sdk, -JavaHome을 지정합니다.
 빌드에는 로컬 서명 키가 필요하며, 키가 없으면 스크립트가 새 키를 생성합니다. 기존 배포 APK를 업데이트하려면 원래 서명 키가 필요합니다.
-

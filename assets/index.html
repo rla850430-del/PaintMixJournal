@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>조색 일지</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f0e8;color:#242e28;font:16px system-ui,sans-serif}main{max-width:1060px;margin:auto;padding:30px 18px 50px}header{border-bottom:1px solid #bebfb3;margin-bottom:24px}h1{font-size:2.5rem;margin:0 0 18px;letter-spacing:-.07em}h2{margin:0 0 17px;font-size:1.18rem}h3{margin:0}.layout{display:grid;grid-template-columns: minmax(0,2fr) minmax(0,1fr);gap:18px;align-items:start}section{background:#fffdf8;border:1px solid #d8d7ca;border-radius:15px;padding:20px}.fields,.paint{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{display:grid;gap:5px;font-size:.89rem;font-weight:650}input,select,textarea,button{font:inherit}input,select,textarea{width:100%;min-width:0;padding:9px;border:1px solid #bfbfb3;border-radius:7px;background:white;color:inherit}textarea{resize:vertical}.wide{grid-column:1/-1}fieldset{margin:0 0 12px;padding:12px;border:1px solid #dedcd1;border-radius:9px}legend{padding:0 6px;font-weight:650}.mix{margin-top:24px}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}button{cursor:pointer;border:1px solid #bfc8bd;border-radius:7px;background:#edf1e9;color:#233b2b;padding:8px 12px}button[type=submit]{background:#234c37;color:white;border-color:#234c37}button:disabled{opacity:.5;cursor:wait}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #397758;outline-offset:2px}.photo{width:100%;max-height:240px;object-fit:contain;background:#eceae2;border-radius:8px}.entry .photo{max-height:180px}.entry{border-top:1px solid #dedcd1;padding:14px 0;overflow-wrap:anywhere}.entry p{margin:6px 0;white-space:pre-wrap}.entry ul{padding-left:20px}.muted,#status{color:#4e5b51;font-size:.88rem}#status{margin-bottom:0} [hidden]{display:none!important}@media(max-width:750px){.layout{grid-template-columns:1fr}}@media(max-width:390px){.fields,.paint{grid-template-columns:1fr}}
+main{max-width:720px;padding-bottom:calc(108px + env(safe-area-inset-bottom, 0px))}
+.layout{display:block}
+.bottom-nav{position:fixed;z-index:2;inset:auto 0 0;background:#fffdf8;border-top:1px solid #d8d7ca;padding:9px 18px calc(9px + env(safe-area-inset-bottom, 0px));box-shadow:0 -4px 18px #242e2810}
+.nav-inner{max-width:684px;margin:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bottom-nav button{min-height:48px;font-weight:650;background:transparent;border-color:transparent}
+.bottom-nav button[aria-current=page]{background:#234c37;color:#fff}
+#savedStatus:empty{display:none}
+.search-bar{margin:18px 0 12px}
+.search-row{display:flex;gap:8px;margin-top:6px}
+.search-row button{flex:none}
+.ingredient-group{margin:18px 0 24px}
+.ingredient-group h3{font-size:1rem;margin-bottom:10px}
+.entry .ingredient-label{margin-top:12px;font-weight:650}
+.entry .ingredient-label+ul{margin-top:4px}
+#detailHeading{margin-top:20px}
+#detailContent p{white-space:pre-wrap;overflow-wrap:anywhere}
+#detailContent .photo{max-height:480px}
+#detailContent h3{margin-top:18px}
+#editDetail{background:#234c37;color:#fff}
+.entry .open-record{display:block;width:100%;text-align:left;background:transparent;border:none;padding:0;color:inherit}
+.entry .open-record h3{margin-top:6px}
+</style>
+<main>
+<header><h1>조색 일지</h1></header>
+<div class="layout">
+<section id="addPanel" aria-labelledby="editor"><h2 id="editor">새 조색 기록</h2>
+<form id="form">
+<div class="fields">
+<label>이름<input name="title" required maxlength="120" placeholder="예: 피규어 피부 기본색"></label>
+<label>조색 날짜<input type="date" name="mixedDate"></label>
+<label>용도<input name="purpose" placeholder="예: 얼굴과 손 기본 도색"></label>
+<label class="wide">특이사항<textarea name="notes" rows="3"></textarea></label>
+<label class="wide">메모<textarea name="memo" rows="4"></textarea></label>
+<label class="wide">조색 결과 사진<input type="file" id="picture" accept="image/*"></label>
+<img id="preview" class="photo wide" alt="결과 사진 미리보기" hidden>
+<div class="wide"><button id="clearPhoto" type="button" hidden>사진 제거</button></div>
+<label class="wide">분사 결과 사진<input type="file" id="sprayPicture" accept="image/*"></label><img id="sprayPreview" class="photo wide" alt="분사 결과 미리보기" hidden><div class="wide"><button id="clearSprayPhoto" type="button" hidden>분사 사진 제거</button></div>
+</div>
+<div class="mix"><h2>조색 투입 재료</h2>
+  <div class="ingredient-group"><h3>도료 (물감)</h3><div id="paints"></div><button type="button" id="add">+ 도료 추가</button></div>
+  <div class="ingredient-group"><h3>미디엄</h3><div id="mediums"></div><button type="button" id="addMedium">+ 미디엄 추가</button></div>
+  <div class="ingredient-group"><h3>신너</h3><div id="thinners"></div><button type="button" id="addThinner">+ 신너 추가</button></div>
+</div>
+<div class="buttons"><button type="submit" id="save" disabled>기록 저장</button><button id="cancel" type="button" hidden>편집 취소</button></div>
+<p id="status" role="status"></p>
+</form>
+</section>
+<section id="savedPanel" aria-labelledby="saved" hidden><h2 id="saved" tabindex="-1">저장한 색상</h2><p id="savedStatus" class="muted" role="status"></p><p class="muted">사진과 기록은 이 휴대폰에 저장됩니다.</p><div class="buttons"><button id="export" disabled>백업 내보내기</button><button id="import" disabled>백업 가져오기</button></div><p id="backupStatus" class="muted" role="status"></p><div class="search-bar">
+  <label for="recordSearch">저장한 색상 검색</label>
+  <div class="search-row">
+    <input id="recordSearch" type="search" placeholder="예: 피부색, 타미야, 미디엄">
+    <button type="button" id="clearSearch" hidden>지우기</button>
+  </div>
+</div>
+<div class="search-bar"><label for="dateSearch">조색 날짜 검색</label><div class="search-row"><input type="date" id="dateSearch"><button type="button" id="clearDate" hidden>지우기</button></div></div>
+<p id="searchStatus" class="muted" role="status" hidden></p>
+<div id="entries"></div></section>
+<section id="detailPanel" aria-labelledby="detailHeading" hidden><button id="backToList" type="button">← 목록으로</button><h2 id="detailHeading" tabindex="-1">조색 상세</h2><div id="detailContent"></div><div class="buttons"><button id="editDetail" type="button">편집</button><button id="deleteDetail" type="button">삭제</button></div><p id="detailStatus" role="status"></p></section>
+</div>
+</main>
+<nav class="bottom-nav" aria-label="조색 일지 메뉴">
+  <div class="nav-inner">
+    <button type="button" id="addMenu" aria-controls="addPanel" aria-current="page">색상 추가</button>
+    <button type="button" id="savedMenu" aria-controls="savedPanel">저장한 색상</button>
+  </div>
+</nav>
+<template id="paintTemplate"><fieldset>
+<legend></legend><div class="paint">
+<label>제조사<input data-field="maker" placeholder="예: 타미야"></label>
+<label class="paint-type">도료 종류<select data-field="type"><option value="">선택</option><option>락카</option><option>에나멜</option><option>아크릴(수성)</option><option>아크릴(에탄올)</option></select></label>
+<label><span class="product-label">색상(명칭)</span><input data-field="color" placeholder="예: XF-15 플랫 플레시"></label>
+<label>투입량<input data-field="amount" placeholder="예: 5방울, 0.5mL, 2파트"></label>
+<div class="wide"><button type="button" class="remove">삭제</button></div>
+</div></fieldset></template>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const form = byId("form"), paints = byId("paints"), preview = byId("preview");
+const picture = byId("picture"), status = byId("status"), save = byId("save");
+let db, editing, selectedRecord, busy = false;
+const photoFields = [
+  {key:"photo",input:picture,preview,clear:byId("clearPhoto"),blob:null,url:null},
+  {key:"sprayPhoto",input:byId("sprayPicture"),preview:byId("sprayPreview"),clear:byId("clearSprayPhoto"),blob:null,url:null}
+];
+function showScreen(screen) {
+  const panels = {add:"addPanel",saved:"savedPanel",detail:"detailPanel"};
+  if (!byId(panels[screen]).hidden) return;
+  for (const [name,id] of Object.entries(panels)) byId(id).hidden = name !== screen;
+  const active = byId(screen === "add" ? "addMenu" : "savedMenu");
+  const inactive = byId(screen === "add" ? "savedMenu" : "addMenu");
+  active.setAttribute("aria-current", "page");
+  inactive.removeAttribute("aria-current");
+  window.scrollTo(0, 0);
+}
+byId("addMenu").onclick = () => {
+  if (busy) return;
+  if (editing && !byId("addPanel").hidden) return;
+  if (editing) loadEditor();
+  showScreen("add");
+};
+byId("savedMenu").onclick = () => { if (!busy) showScreen("saved"); };
+byId("backToList").onclick = () => { if (!busy) showScreen("saved"); };
+function showPhoto(field, blob) {
+  if (field.url) URL.revokeObjectURL(field.url);
+  field.blob = blob;
+  field.url = blob ? URL.createObjectURL(blob) : null;
+  if (field.url) field.preview.src = field.url;
+  else field.preview.removeAttribute("src");
+  field.preview.hidden = field.clear.hidden = !blob;
+}
+const groups = [
+  {name:"도료", container:paints, add:"add"},
+  {name:"미디엄", container:byId("mediums"), add:"addMedium"},
+  {name:"신너", container:byId("thinners"), add:"addThinner"}
+];
+function ingredientGroup(paint) {
+  const type = paint.type.trim();
+  return type === "미디엄" ? groups[1] : /^(신너|희석제|thinner)$/i.test(type) ? groups[2] : groups[0];
+}
+function today() {
+  const date = new Date();
+  const two = value => String(value).padStart(2, "0");
+  return date.getFullYear() + "-" + two(date.getMonth()+1) + "-" + two(date.getDate());
+}
+function renumber(group) {
+  [...group.container.children].forEach((row, index) => {
+    row.querySelector("legend").textContent = group.name + " " + (index + 1);
+  });
+}
+function addPaint(group, values = {}) {
+  const row = byId("paintTemplate").content.firstElementChild.cloneNode(true);
+  const type = row.querySelector('[data-field="type"]');
+  if (group !== groups[0]) {
+    row.querySelector(".paint-type").hidden = true;
+    row.querySelector(".product-label").textContent = "제품명";
+    row.querySelector('[data-field="color"]').placeholder = "제품명 입력";
+  }
+  const typeValue = values.type || (group === groups[0] ? "" : group.name);
+  if (![...type.options].some(option => option.value === typeValue)) type.add(new Option(typeValue, typeValue));
+  row.querySelectorAll("[data-field]").forEach(input => {
+    input.value = input === type ? typeValue : values[input.dataset.field] || "";
+  });
+  row.querySelector(".remove").onclick = () => { row.remove(); renumber(group); };
+  group.container.append(row);
+  renumber(group);
+}
+function loadEditor(record) {
+  form.reset();
+  editing = record?.id;
+  byId("editor").textContent = editing ? "조색 기록 편집" : "새 조색 기록";
+  byId("cancel").hidden = !editing;
+  for (const key of ["title","purpose","notes","memo"]) form.elements[key].value = record?.[key] || "";
+  form.elements.mixedDate.value = record ? (record.mixedDate || "") : today();
+  for (const field of photoFields) showPhoto(field, record?.[field.key]);
+  groups.forEach(group => group.container.replaceChildren());
+  for (const paint of record?.paints || []) addPaint(ingredientGroup(paint), paint);
+  if (!record?.paints.length) addPaint(groups[0]);
+}
+function run(mode, operation) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("mixes", mode);
+    const request = operation(tx.objectStore("mixes"));
+    tx.oncomplete = () => resolve(request.result);
+    tx.onabort = () => reject(tx.error || request.error);
+  });
+}
+function element(tag, value) {
+  const node = document.createElement(tag);
+  node.textContent = value;
+  return node;
+}
+function button(label, action) {
+  const node = element("button", label);
+  node.type = "button";
+  node.onclick = action;
+  return node;
+}
+const recordSearch = byId("recordSearch");
+const clearSearch = byId("clearSearch");
+const dateSearch = byId("dateSearch"), clearDate = byId("clearDate");
+function normalizeSearch(value) {
+  return value.normalize("NFKC").toLowerCase().trim();
+}
+function applySearch() {
+  const query = normalizeSearch(recordSearch.value);
+  const terms = query ? query.split(/\s+/) : [];
+  let matches = 0;
+  for (const entry of byId("entries").querySelectorAll(".entry")) {
+    entry.hidden = !terms.every(term => entry.dataset.search.includes(term)) || (dateSearch.value !== "" && entry.dataset.date !== dateSearch.value);
+    if (!entry.hidden) matches++;
+  }
+  const feedback = byId("searchStatus");
+  const filtering = terms.length > 0 || dateSearch.value !== "";
+  feedback.hidden = !filtering;
+  feedback.textContent = filtering ? (matches ? "검색 결과 " + matches + "건" : "검색 결과가 없습니다.") : "";
+  clearSearch.hidden = !recordSearch.value;
+  clearDate.hidden = !dateSearch.value;
+}
+recordSearch.addEventListener("input", applySearch);
+dateSearch.addEventListener("change", applySearch);
+clearDate.onclick = () => { dateSearch.value = ""; applySearch(); };
+clearSearch.onclick = () => {
+  recordSearch.value = "";
+  applySearch();
+  recordSearch.focus();
+};
+async function render() {
+  const records = await run("readonly", store => store.getAll());
+  const list = byId("entries");
+  list.replaceChildren();
+  if (!records.length) list.append(element("p", "저장한 조색 기록이 없습니다."));
+  for (const record of records.reverse()) {
+    const entry = element("article", "");
+    entry.className = "entry";
+    entry.dataset.date = record.mixedDate || "";
+    const fields = [record.title, record.purpose, record.notes, record.memo, record.mixedDate];
+    for (const {maker, type, color, amount} of record.paints) fields.push(maker, type, color, amount, ingredientGroup({type}).name);
+    entry.dataset.search = normalizeSearch(fields.join(" "));
+    const open = button("", () => { if (!busy) showDetail(record); });
+    open.className = "open-record";
+    appendPhoto(open, record.photo || record.sprayPhoto, record.title);
+    open.append(element("h3", record.title), element("p", "조색 날짜 · " + (record.mixedDate || "미기록")));
+    if (record.purpose) open.append(element("p", "용도 · " + record.purpose));
+    entry.append(open);
+    list.append(entry);
+  }
+  applySearch();
+}
+function appendPhoto(parent, blob, title) {
+  if (!blob) return;
+  const img = element("img", "");
+  const url = URL.createObjectURL(blob);
+  img.className = "photo";
+  img.alt = title;
+  img.onload = img.onerror = () => URL.revokeObjectURL(url);
+  img.src = url;
+  parent.append(img);
+}
+function showDetail(record) {
+  selectedRecord = record;
+  const content = byId("detailContent");
+  content.replaceChildren(element("h3",record.title), element("p","조색 날짜 · " + (record.mixedDate || "미기록")));
+  for (const [key,label] of [["purpose","용도"],["notes","특이사항"],["memo","메모"]]) {
+    if (record[key]) content.append(element("h3",label),element("p",record[key]));
+  }
+  for (const [key,label] of [["photo","조색 결과 사진"],["sprayPhoto","분사 결과 사진"]]) {
+    if (record[key]) { content.append(element("h3",label)); appendPhoto(content,record[key],label); }
+  }
+  for (const group of groups) {
+    const items = record.paints.filter(paint => ingredientGroup(paint) === group);
+    if (!items.length) continue;
+    const ingredients = element("ul","");
+    for (const {maker,type,color,amount} of items) {
+      const fields = group === groups[0] ? [maker,type,color,amount] : [maker,color,amount];
+      ingredients.append(element("li",fields.filter(Boolean).join(" · ")));
+    }
+    content.append(element("h3",group.name),ingredients);
+  }
+  byId("detailStatus").textContent = "";
+  showScreen("detail");
+  byId("detailHeading").focus({preventScroll:true});
+}
+byId("editDetail").onclick = () => {
+  if (busy || !selectedRecord) return;
+  loadEditor(selectedRecord);
+  status.textContent = "";
+  showScreen("add");
+};
+byId("deleteDetail").onclick = async () => {
+  const record = selectedRecord;
+  if (busy || !record || !confirm('“' + record.title + '” 기록을 삭제할까요?')) return;
+  busy = save.disabled = true;
+  try {
+    await run("readwrite",store => store.delete(record.id));
+    if (editing === record.id) loadEditor();
+    selectedRecord = null;
+    await refresh("기록을 삭제했습니다.",byId("savedStatus"));
+    showScreen("saved");
+  } catch { byId("detailStatus").textContent = "기록을 삭제하지 못했습니다."; }
+  finally { busy = save.disabled = false; }
+};
+async function refresh(message, feedback = status) {
+  try { await render(); feedback.textContent = message; }
+  catch { feedback.textContent = message + " 목록을 새로 불러오려면 페이지를 새로고침하세요."; }
+}
+for (const group of groups) byId(group.add).onclick = () => addPaint(group);
+byId("cancel").onclick = () => {
+  if (busy) return;
+  const record = selectedRecord;
+  loadEditor();
+  status.textContent = "";
+  if (record) showDetail(record); else showScreen("saved");
+};
+for (const field of photoFields) {
+  field.clear.onclick = () => { field.input.value = ""; showPhoto(field); };
+  field.input.onchange = () => {
+    const file = field.input.files[0];
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type) || file.size > 8 * 1024 * 1024) {
+      field.input.value = "";
+      status.textContent = "8MB 이하의 JPG, PNG, WEBP 또는 GIF를 선택하세요.";
+      return;
+    }
+    showPhoto(field,file);
+    status.textContent = "";
+  };
+  field.preview.onerror = () => { if (field.blob) status.textContent = "미리보기할 수 없는 사진 형식입니다."; };
+}
+form.onsubmit = async event => {
+  event.preventDefault();
+  if (!db || busy) return;
+  const record = {...Object.fromEntries(photoFields.map(field => [field.key,field.blob])), mixedDate: form.elements.mixedDate.value, paints: groups.flatMap(group => [...group.container.children].map(row => Object.fromEntries(
+    [...row.querySelectorAll("[data-field]")].map(input => [input.dataset.field, input.value.trim()])
+  )).filter(paint => group === groups[0] ? Object.values(paint).some(Boolean) : [paint.maker,paint.color,paint.amount].some(Boolean)))};
+  for (const key of ["title","purpose","notes","memo"]) record[key] = form.elements[key].value.trim();
+  if (!record.title) { status.textContent = "조색 이름을 입력하세요."; form.elements.title.focus(); return; }
+  if (editing) record.id = editing;
+  busy = save.disabled = true;
+  try {
+    record.id = await run("readwrite", store => store.put(record));
+    const wasEditing = Boolean(editing);
+    loadEditor();
+    status.textContent = "";
+    recordSearch.value = "";
+    dateSearch.value = "";
+    await refresh("기록을 저장했습니다.", byId("savedStatus"));
+    if (wasEditing) showDetail(record); else { showScreen("saved"); byId("saved").focus({preventScroll:true}); }
+  } catch { status.textContent = "저장하지 못했습니다. 브라우저 저장 공간 또는 권한을 확인하세요."; }
+  finally { busy = save.disabled = false; }
+};
+loadEditor();
+try {
+  const open = indexedDB.open("paint-mix-journal", 1);
+  open.onupgradeneeded = () => open.result.createObjectStore("mixes", {keyPath:"id",autoIncrement:true});
+  open.onsuccess = async () => { db = open.result; await refresh(""); save.disabled = false; byId("export").disabled = byId("import").disabled = false; };
+  open.onerror = () => { status.textContent = "브라우저 저장소를 열 수 없습니다."; };
+} catch { status.textContent = "브라우저 저장소를 열 수 없습니다."; }
+const backupStatus = byId("backupStatus");
+const fileData = blob => new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(reader.result);
+  reader.onerror = () => reject(reader.error);
+  reader.readAsDataURL(blob);
+});
+byId("export").onclick = async () => {
+  if (busy) return;
+  busy = save.disabled = true;
+  try {
+    const records = await run("readonly", store => store.getAll());
+    const copy = [];
+    for (const record of records) {
+      const {id, photo, sprayPhoto, ...fields} = record;
+      copy.push({...fields, photo: photo ? await fileData(photo) : null, sprayPhoto: sprayPhoto ? await fileData(sprayPhoto) : null});
+    }
+    if (!Backup.write(JSON.stringify({format:"paint-mix-journal",version:1,records:copy}))) {
+      backupStatus.textContent = "백업을 열 수 없거나 크기가 32MB를 넘습니다.";
+    }
+  } catch { backupStatus.textContent = "백업을 만들지 못했습니다."; }
+  finally { busy = save.disabled = false; }
+};
+byId("import").onclick = () => {
+  if (!busy && confirm("백업의 기록을 기존 목록에 추가할까요? 같은 기록을 가져오면 중복될 수 있습니다.")) Backup.read();
+};
+window.backupResult = message => { backupStatus.textContent = message; };
+window.importJournal = async raw => {
+  if (busy) { backupStatus.textContent = "저장 작업이 끝난 뒤 다시 시도하세요."; return; }
+  busy = save.disabled = true;
+  try {
+    const backup = JSON.parse(raw);
+    if (backup.format !== "paint-mix-journal" || backup.version !== 1 || !Array.isArray(backup.records)) throw Error();
+    const records = [];
+    for (const item of backup.records) {
+      if (typeof item?.title !== "string" || !item.title.trim() || !Array.isArray(item.paints)) throw Error();
+      const images = {};
+      for (const key of ["photo","sprayPhoto"]) {
+        if (item[key] == null) continue;
+        const match = /^data:(image\/(?:jpeg|png|webp|gif));base64,([a-zA-Z0-9+/=]+)$/.exec(item[key]);
+        if (!match) throw Error();
+        const bytes = Uint8Array.from(atob(match[2]), char => char.charCodeAt(0));
+        if (bytes.length > 8 * 1024 * 1024) throw Error();
+        images[key] = new Blob([bytes], {type:match[1]});
+      }
+      if (item.paints.some(paint => !paint || ["maker","type","color","amount"].some(key => typeof paint[key] !== "string"))) throw Error();
+      records.push({title:item.title, purpose:typeof item.purpose === "string" ? item.purpose : "",
+        notes:typeof item.notes === "string" ? item.notes : "", memo:typeof item.memo === "string" ? item.memo : "", mixedDate:typeof item.mixedDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(item.mixedDate) ? item.mixedDate : "", paints:item.paints.map(({maker,type,color,amount}) => ({maker,type,color,amount})), ...images});
+    }
+    await run("readwrite", store => {
+      for (const record of records) store.add(record);
+      return store.count();
+    });
+    await refresh("");
+    backupStatus.textContent = records.length + "건을 가져왔습니다.";
+  } catch { backupStatus.textContent = "이 앱에서 내보낸 백업인지 확인하세요. 가져오기를 완료하지 못했습니다."; }
+  finally { busy = save.disabled = false; }
+};
+</script>
+</html>
